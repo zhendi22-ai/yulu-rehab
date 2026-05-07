@@ -1,1 +1,787 @@
-index.html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>愈路 — 脑卒中家庭康复日历</title>
+  <meta name="description" content="为脑卒中患者家属提供个性化每日康复清单，基于《中国脑卒中康复治疗指南》，免费使用。" />
+  <meta name="keywords" content="脑卒中康复,脑出血康复训练,脑梗塞出院后怎么护理,偏瘫康复,良肢位摆放" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+    * { font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .card-shadow { box-shadow: 0 4px 20px rgba(0,0,0,0.08); }
+    .step-active { border-color: #667eea; background: #f0f4ff; }
+    .task-card { transition: all 0.3s ease; }
+    .task-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
+    .checked-task { background: #f0fdf4; border-color: #22c55e; }
+    .checked-task .task-name { text-decoration: line-through; color: #6b7280; }
+    .progress-ring { transition: stroke-dashoffset 0.8s ease; }
+    .pulse-dot { animation: pulse 2s infinite; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    .fade-in { animation: fadeIn 0.5s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .stage-btn.selected { background: #667eea; color: white; border-color: #667eea; }
+    .type-btn.selected { background: #667eea; color: white; border-color: #667eea; }
+    .side-btn.selected { background: #667eea; color: white; border-color: #667eea; }
+    .wechat-qr { background: linear-gradient(135deg, #07c160 0%, #05a350 100%); }
+    .disclaimer { background: #fffbeb; border-left: 4px solid #f59e0b; }
+    input[type="date"]::-webkit-calendar-picker-indicator { cursor: pointer; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+  <!-- Header -->
+  <header class="gradient-bg text-white">
+    <div class="max-w-2xl mx-auto px-4 py-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-2xl">🧠</span>
+            <h1 class="text-2xl font-bold tracking-wide">愈路</h1>
+            <span class="text-sm bg-white/20 px-2 py-0.5 rounded-full">Beta</span>
+          </div>
+          <p class="text-sm text-white/80">脑卒中家庭康复日历 · 每天告诉你今天做什么</p>
+        </div>
+        <div class="text-right text-sm text-white/70">
+          <p>基于</p>
+          <p class="font-medium">《中国脑卒中</p>
+          <p class="font-medium">康复治疗指南》</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main -->
+  <main class="max-w-2xl mx-auto px-4 py-6">
+
+    <!-- Step Form -->
+    <div id="form-section" class="bg-white rounded-2xl card-shadow p-6 mb-6">
+      <h2 class="text-lg font-bold text-gray-800 mb-5 flex items-center gap-2">
+        <span class="w-7 h-7 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-sm font-bold">✦</span>
+        生成我的康复日历
+      </h2>
+
+      <!-- Step 1: 发病时间 -->
+      <div class="mb-5">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">
+          <span class="text-indigo-500">Step 1</span> · 发病日期（或出院日期）
+        </label>
+        <input type="date" id="onset-date"
+          class="w-full border-2 border-gray-200 rounded-xl px-4 py-3 text-gray-800 focus:outline-none focus:border-indigo-400 transition-colors"
+          max="" />
+        <p class="text-xs text-gray-400 mt-1">用于计算您目前处于康复第几天</p>
+      </div>
+
+      <!-- Step 2: 类型 -->
+      <div class="mb-5">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">
+          <span class="text-indigo-500">Step 2</span> · 卒中类型
+        </label>
+        <div class="flex gap-3">
+          <button class="type-btn flex-1 border-2 border-gray-200 rounded-xl py-3 text-sm font-medium text-gray-600 hover:border-indigo-300 transition-all" data-value="hemorrhagic">
+            🩸 出血性（脑出血）
+          </button>
+          <button class="type-btn flex-1 border-2 border-gray-200 rounded-xl py-3 text-sm font-medium text-gray-600 hover:border-indigo-300 transition-all" data-value="ischemic">
+            🔵 缺血性（脑梗塞）
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 3: 偏瘫侧 -->
+      <div class="mb-5">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">
+          <span class="text-indigo-500">Step 3</span> · 偏瘫侧别
+        </label>
+        <div class="flex gap-3">
+          <button class="side-btn flex-1 border-2 border-gray-200 rounded-xl py-3 text-sm font-medium text-gray-600 hover:border-indigo-300 transition-all" data-value="left">
+            👈 左侧偏瘫
+          </button>
+          <button class="side-btn flex-1 border-2 border-gray-200 rounded-xl py-3 text-sm font-medium text-gray-600 hover:border-indigo-300 transition-all" data-value="right">
+            👉 右侧偏瘫
+          </button>
+          <button class="side-btn flex-1 border-2 border-gray-200 rounded-xl py-3 text-sm font-medium text-gray-600 hover:border-indigo-300 transition-all" data-value="bilateral">
+            🤲 双侧
+          </button>
+        </div>
+      </div>
+
+      <!-- Step 4: 康复阶段 -->
+      <div class="mb-6">
+        <label class="block text-sm font-semibold text-gray-700 mb-2">
+          <span class="text-indigo-500">Step 4</span> · 当前康复阶段
+        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <button class="stage-btn border-2 border-gray-200 rounded-xl p-3 text-left hover:border-indigo-300 transition-all" data-value="acute">
+            <div class="font-semibold text-sm text-gray-700">🏥 急性期</div>
+            <div class="text-xs text-gray-400 mt-0.5">发病后 0–2 周</div>
+          </button>
+          <button class="stage-btn border-2 border-gray-200 rounded-xl p-3 text-left hover:border-indigo-300 transition-all" data-value="subacute">
+            <div class="font-semibold text-sm text-gray-700">🔄 亚急性期</div>
+            <div class="text-xs text-gray-400 mt-0.5">发病后 2周–3月</div>
+          </button>
+          <button class="stage-btn border-2 border-gray-200 rounded-xl p-3 text-left hover:border-indigo-300 transition-all" data-value="recovery">
+            <div class="font-semibold text-sm text-gray-700">🚶 恢复期</div>
+            <div class="text-xs text-gray-400 mt-0.5">发病后 3–6 月</div>
+          </button>
+          <button class="stage-btn border-2 border-gray-200 rounded-xl p-3 text-left hover:border-indigo-300 transition-all" data-value="sequelae">
+            <div class="font-semibold text-sm text-gray-700">💪 后遗症期</div>
+            <div class="text-xs text-gray-400 mt-0.5">发病后 6月以上</div>
+          </button>
+        </div>
+      </div>
+
+      <button id="generate-btn"
+        class="w-full gradient-bg text-white font-bold py-4 rounded-xl text-base hover:opacity-90 active:scale-95 transition-all shadow-lg"
+        onclick="generateCalendar()">
+        📅 生成我的康复日历
+      </button>
+    </div>
+
+    <!-- Result Section (hidden initially) -->
+    <div id="result-section" class="hidden fade-in">
+
+      <!-- Day Summary Card -->
+      <div class="gradient-bg text-white rounded-2xl p-6 mb-4 card-shadow">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="text-white/70 text-sm mb-0.5">今天是你的康复</p>
+            <p class="text-4xl font-bold">第 <span id="day-count">--</span> 天</p>
+          </div>
+          <div class="text-right">
+            <p class="text-sm text-white/70" id="stage-label">--</p>
+            <p class="text-sm text-white/70" id="type-label">--</p>
+            <p class="text-sm text-white/70" id="today-date">--</p>
+          </div>
+        </div>
+        <!-- Progress Ring -->
+        <div class="flex items-center gap-4 mt-4">
+          <svg width="60" height="60" viewBox="0 0 60 60">
+            <circle cx="30" cy="30" r="25" fill="none" stroke="rgba(255,255,255,0.3)" stroke-width="5"/>
+            <circle id="progress-ring" cx="30" cy="30" r="25" fill="none" stroke="white" stroke-width="5"
+              stroke-linecap="round" stroke-dasharray="157" stroke-dashoffset="157"
+              transform="rotate(-90 30 30)" class="progress-ring"/>
+          </svg>
+          <div>
+            <p class="text-2xl font-bold"><span id="done-count">0</span>/<span id="total-count">0</span></p>
+            <p class="text-sm text-white/70">今日任务完成</p>
+          </div>
+          <div class="ml-auto">
+            <button onclick="resetForm()" class="text-white/60 text-xs hover:text-white border border-white/30 px-3 py-1.5 rounded-lg transition-colors">
+              重新设置
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reminder Card -->
+      <div id="reminder-card" class="bg-amber-50 border border-amber-200 rounded-xl p-4 mb-4 flex items-start gap-3">
+        <span class="text-xl mt-0.5">⚠️</span>
+        <div>
+          <p class="font-semibold text-amber-800 text-sm">今日特别提醒</p>
+          <p id="reminder-text" class="text-sm text-amber-700 mt-1">--</p>
+        </div>
+      </div>
+
+      <!-- Task List -->
+      <div class="bg-white rounded-2xl card-shadow p-5 mb-4">
+        <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+          <span>🏋️</span> 今日康复任务
+          <span class="text-xs text-gray-400 font-normal ml-auto">点击打卡 ✓</span>
+        </h3>
+        <div id="task-list" class="space-y-3"></div>
+
+        <!-- Check-in Button -->
+        <button id="checkin-btn" onclick="completeCheckin()"
+          class="w-full mt-5 bg-green-500 hover:bg-green-600 active:scale-95 text-white font-bold py-3.5 rounded-xl transition-all flex items-center justify-center gap-2">
+          <span>✅</span> 完成今日全部打卡
+        </button>
+      </div>
+
+      <!-- Weekly Progress -->
+      <div class="bg-white rounded-2xl card-shadow p-5 mb-4">
+        <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+          <span>📈</span> 本周打卡记录
+        </h3>
+        <div id="weekly-grid" class="flex gap-2 justify-between"></div>
+      </div>
+
+      <!-- Disclaimer -->
+      <div class="disclaimer rounded-xl p-4 mb-4">
+        <p class="text-xs text-amber-700">
+          <strong>⚕️ 重要声明：</strong>本工具仅供康复参考，不替代医嘱。所有康复方案来源于《中国脑卒中康复治疗指南(2023版)》，如出现不适请立即停止并就医。
+        </p>
+      </div>
+
+      <!-- WeChat Group -->
+      <div class="wechat-qr text-white rounded-2xl p-5 mb-4">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="text-3xl">💬</span>
+          <div>
+            <p class="font-bold text-base">加入家属互助群</p>
+            <p class="text-sm text-white/80">与1000+家属一起，每天分享康复进展</p>
+          </div>
+        </div>
+        <div class="bg-white/20 rounded-xl p-3 mt-3">
+          <p class="text-sm text-center text-white/90">📱 扫描下方二维码或搜索微信号</p>
+          <p class="text-center font-bold mt-1 text-lg">愈路康复</p>
+          <p class="text-center text-xs text-white/70 mt-0.5">每日打卡 · 互助鼓励 · 经验分享</p>
+        </div>
+        <button onclick="shareProgress()"
+          class="w-full mt-3 bg-white/20 hover:bg-white/30 text-white font-semibold py-3 rounded-xl transition-all border border-white/30 text-sm">
+          📤 分享今日进展到群里
+        </button>
+      </div>
+
+      <!-- Reference -->
+      <div class="bg-gray-50 rounded-xl p-4 mb-6">
+        <p class="text-xs text-gray-500 text-center">
+          动作来源：《中国脑卒中康复治疗指南(2023版)》<br/>
+          本工具免费使用 · 愈路康复 © 2025
+        </p>
+      </div>
+
+    </div>
+
+    <!-- Tips Section (always visible) -->
+    <div class="bg-white rounded-2xl card-shadow p-5">
+      <h3 class="font-bold text-gray-800 mb-3 flex items-center gap-2">
+        <span>💡</span> 家属必知小贴士
+      </h3>
+      <div class="space-y-2">
+        <div class="flex items-start gap-2 text-sm text-gray-600">
+          <span class="text-green-500 mt-0.5 flex-shrink-0">✓</span>
+          <p>康复训练要循序渐进，不要急于求成，过度训练会加重损伤</p>
+        </div>
+        <div class="flex items-start gap-2 text-sm text-gray-600">
+          <span class="text-green-500 mt-0.5 flex-shrink-0">✓</span>
+          <p>急性期重点是良肢位摆放，预防关节挛缩和褥疮</p>
+        </div>
+        <div class="flex items-start gap-2 text-sm text-gray-600">
+          <span class="text-green-500 mt-0.5 flex-shrink-0">✓</span>
+          <p>发病后3个月是最佳恢复窗口期，每天坚持训练至关重要</p>
+        </div>
+        <div class="flex items-start gap-2 text-sm text-gray-600">
+          <span class="text-green-500 mt-0.5 flex-shrink-0">✓</span>
+          <p>出现头痛加重、言语突然困难、新的肢体无力时立即就医</p>
+        </div>
+        <div class="flex items-start gap-2 text-sm text-gray-600">
+          <span class="text-green-500 mt-0.5 flex-shrink-0">✓</span>
+          <p>保持情绪稳定，家属的陪伴和鼓励是最好的康复动力</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Checkin Celebration Modal -->
+  <div id="celebration-modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl p-8 max-w-sm w-full text-center fade-in">
+      <div class="text-6xl mb-4">🎉</div>
+      <h2 class="text-2xl font-bold text-gray-800 mb-2">太棒了！</h2>
+      <p class="text-gray-600 mb-1">今日康复任务全部完成</p>
+      <p id="celebration-day" class="text-indigo-600 font-bold text-lg mb-4"></p>
+      <p class="text-sm text-gray-500 mb-6">每一天的坚持，都是最好的礼物 💪</p>
+      <button onclick="closeCelebration()" class="w-full gradient-bg text-white font-bold py-3 rounded-xl">
+        继续加油 →
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // 康复动作数据库 (MVP版 · 基于《中国脑卒中康复治疗指南2023》)
+    // ============================================================
+    const REHAB_DB = {
+      acute: {
+        tasks: [
+          {
+            id: 'a1', name: '良肢位摆放', duration: '每2小时翻身一次', icon: '🛏️',
+            desc: '将患侧肢体置于抗痉挛体位，预防关节挛缩。患侧卧位：患肩前伸，患肘伸展，患腕背伸；患髋伸展，患膝微屈。',
+            video: 'https://www.bilibili.com/video/BV1xx411c7mD', difficulty: '简单'
+          },
+          {
+            id: 'a2', name: '被动关节活动（上肢）', duration: '每个关节10次，共约15分钟', icon: '💪',
+            desc: '由家属辅助做肩、肘、腕关节被动屈伸运动，动作缓慢轻柔，在无痛范围内进行，防止关节僵硬。',
+            video: '', difficulty: '需配合'
+          },
+          {
+            id: 'a3', name: '踝泵运动', duration: '每组20次，每日3组', icon: '🦶',
+            desc: '患者用力勾脚背（背屈）保持5秒，再用力绷脚尖（跖屈）保持5秒，反复进行。预防下肢深静脉血栓。',
+            video: '', difficulty: '简单'
+          },
+          {
+            id: 'a4', name: '床上翻身训练', duration: '每日4-6次', icon: '🔄',
+            desc: '从仰卧位向健侧或患侧翻身。向患侧翻身：健侧上肢辅助患侧，双膝屈曲，同时转头和肩部。注意保护患侧肩关节。',
+            video: '', difficulty: '需配合'
+          },
+          {
+            id: 'a5', name: '吞咽功能观察', duration: '每次进食时注意', icon: '💧',
+            desc: '进食时观察有无呛咳，进食宜坐位或床头抬高30-45度，选择半流质食物。如反复呛咳请及时告知医生。',
+            video: '', difficulty: '观察'
+          },
+        ],
+        reminders: [
+          '急性期以预防并发症为主，切勿过早进行主动训练，以免加重出血或水肿。',
+          '保持床头抬高15-30度，有助于降低颅内压。',
+          '注意观察神志变化，如出现意识变差、头痛加剧，立即就医。',
+          '每2小时翻身一次，使用气垫床或软垫保护骨隆突处，预防压疮。',
+        ]
+      },
+      subacute: {
+        tasks: [
+          {
+            id: 's1', name: '桥式运动', duration: '每组10次，每日2-3组', icon: '🌉',
+            desc: '仰卧，双膝屈曲，双足平踏床面，家属固定患脚，然后患者抬起臀部保持5秒再缓慢放下。训练核心肌群和下肢力量。',
+            video: '', difficulty: '中等'
+          },
+          {
+            id: 's2', name: '坐位平衡训练', duration: '每次15-20分钟', icon: '🧘',
+            desc: '在床边或椅子上坐稳，家属在旁保护。先练静态坐位平衡（静坐不动），再练动态平衡（上肢前伸、转头等）。',
+            video: '', difficulty: '中等'
+          },
+          {
+            id: 's3', name: '握拳-伸展训练', duration: '每组20次，每日3组', icon: '✊',
+            desc: '用力握拳保持3秒，再用力伸展五指保持3秒，反复进行。如主动运动困难，健手辅助患手做被动运动。',
+            video: '', difficulty: '简单'
+          },
+          {
+            id: 's4', name: '前臂旋转训练', duration: '每组15次，每日2-3组', icon: '🔄',
+            desc: '肘关节屈曲90度，做前臂旋前（手心向下）和旋后（手心向上）的交替运动，改善上肢功能。',
+            video: '', difficulty: '中等'
+          },
+          {
+            id: 's5', name: '坐-站转换练习', duration: '每组5-10次，每日2组', icon: '🧍',
+            desc: '在有扶手的椅子上，双足分开与肩同宽，身体前倾，重心前移，借力慢慢站起，再缓慢坐下。家属在旁保护。',
+            video: '', difficulty: '有一定难度'
+          },
+        ],
+        reminders: [
+          '亚急性期是功能恢复最关键的"黄金窗口"，每天坚持训练，即使每次只有15分钟。',
+          '每次训练前做5分钟热身，训练后注意观察患侧是否有肿胀或疼痛加重。',
+          '注意观察手指肿胀情况，如手背明显水肿，训练时适当减少上肢悬垂时间。',
+          '保持积极情绪，研究表明情绪乐观的患者康复效果平均提高30%。',
+        ]
+      },
+      recovery: {
+        tasks: [
+          {
+            id: 'r1', name: '站立平衡训练', duration: '每次10-15分钟，每日2次', icon: '🧍',
+            desc: '手扶栏杆或在家属保护下，单腿站立练习（患腿负重），从5秒开始逐渐延长时间。增强下肢本体感觉。',
+            video: '', difficulty: '有挑战性'
+          },
+          {
+            id: 'r2', name: '步行训练', duration: '每次20-30分钟，每日1-2次', icon: '🚶',
+            desc: '在平坦地面行走，注意步幅均匀，抬腿充分，避免画圈步态。初期可借助助行器或手杖，家属跟随保护。',
+            video: '', difficulty: '中等'
+          },
+          {
+            id: 'r3', name: '手指精细动作训练', duration: '每次20分钟，每日2次', icon: '🤌',
+            desc: '练习捡豆子（黄豆或围棋子）、系纽扣、拧瓶盖、用筷子夹物等。循序渐进，先大物件再小物件。',
+            video: '', difficulty: '需耐心'
+          },
+          {
+            id: 'r4', name: '上下楼梯练习', duration: '每次5-10次，每日1次', icon: '🪜',
+            desc: '"上楼健腿先，下楼患腿先"。初期一步一台阶，手扶栏杆，家属在后方保护，切勿操之过急。',
+            video: '', difficulty: '有一定难度'
+          },
+          {
+            id: 'r5', name: '日常生活能力训练', duration: '结合日常进行', icon: '🍽️',
+            desc: '鼓励患者自己进食、洗脸、梳头、穿脱衣物等。家属在旁辅助而非代劳，增强患者自信心和生活自理能力。',
+            video: '', difficulty: '循序渐进'
+          },
+        ],
+        reminders: [
+          '恢复期重在"强化"，已有的功能要继续巩固，同时挑战更高难度的动作。',
+          '步行训练时穿防滑鞋，清除地面障碍物，洗手间加装扶手。',
+          '情绪低落、抑郁是卒中后常见问题，如发现明显情绪变化请告知医生。',
+          '不要因为进步缓慢而放弃，6个月后仍可能有功能改善，坚持就是胜利。',
+        ]
+      },
+      sequelae: {
+        tasks: [
+          {
+            id: 'q1', name: '力量强化训练', duration: '每组15-20次，每日2-3组', icon: '💪',
+            desc: '使用弹力带或小哑铃（0.5-1kg）进行患侧上肢抗阻训练：肱二头肌弯举、肩部上举等，以不引起疼痛为度。',
+            video: '', difficulty: '中等'
+          },
+          {
+            id: 'q2', name: '步态矫正训练', duration: '每次30分钟，每日1次', icon: '👟',
+            desc: '在镜子前练习步行，纠正画圈步态：有意识地屈膝提腿，足跟先着地，重心均匀分布。也可在专业康复机构进行。',
+            video: '', difficulty: '需坚持'
+          },
+          {
+            id: 'q3', name: '代偿功能训练', duration: '每日融入生活', icon: '🔧',
+            desc: '学习用健侧代偿完成日常活动，如单手系鞋带、单手穿衣等。同时继续强化患侧功能，不放弃任何恢复可能。',
+            video: '', difficulty: '生活化'
+          },
+          {
+            id: 'q4', name: '社区步行训练', duration: '每次30-45分钟，每日1次', icon: '🌳',
+            desc: '在户外平坦道路行走，逐渐增加距离和速度。选择早晨或傍晚，避开车流高峰，有家人陪同。增强体力和社会参与。',
+            video: '', difficulty: '适度挑战'
+          },
+          {
+            id: 'q5', name: '认知功能训练', duration: '每次20-30分钟，每日1次', icon: '🧩',
+            desc: '进行读书、下棋、数独、拼图等认知训练，预防和延缓认知功能减退。与家人聊天、讲故事也是很好的训练。',
+            video: '', difficulty: '寓教于乐'
+          },
+        ],
+        reminders: [
+          '后遗症期仍然可以改善，坚持规律训练是最重要的事。',
+          '二级预防很关键：按时服药（抗血小板或抗凝药），控制血压血糖血脂。',
+          '定期复查（3个月、6个月、1年），与康复科医生保持联系。',
+          '预防跌倒：家中地面防滑，夜间保持走廊有照明，起床要"三慢"（醒来慢、坐起慢、站立慢）。',
+        ]
+      }
+    };
+
+    // ============================================================
+    // 状态管理
+    // ============================================================
+    let state = {
+      onsetDate: null,
+      strokeType: null,
+      affectedSide: null,
+      stage: null,
+      checkedTasks: {},
+      history: {}
+    };
+
+    function loadState() {
+      const saved = localStorage.getItem('yulu_rehab_v1');
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        } catch(e) {}
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem('yulu_rehab_v1', JSON.stringify(state));
+    }
+
+    // ============================================================
+    // 初始化
+    // ============================================================
+    window.addEventListener('load', function() {
+      // 设置日期最大值为今天
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('onset-date').max = today;
+
+      loadState();
+
+      // 恢复表单状态
+      if (state.onsetDate) {
+        document.getElementById('onset-date').value = state.onsetDate;
+      }
+      if (state.strokeType) {
+        document.querySelectorAll('.type-btn').forEach(btn => {
+          if (btn.dataset.value === state.strokeType) btn.classList.add('selected');
+        });
+      }
+      if (state.affectedSide) {
+        document.querySelectorAll('.side-btn').forEach(btn => {
+          if (btn.dataset.value === state.affectedSide) btn.classList.add('selected');
+        });
+      }
+      if (state.stage) {
+        document.querySelectorAll('.stage-btn').forEach(btn => {
+          if (btn.dataset.value === state.stage) btn.classList.add('selected');
+        });
+      }
+
+      // 如果有完整信息，直接显示结果
+      if (state.onsetDate && state.strokeType && state.affectedSide && state.stage) {
+        generateCalendar(true);
+      }
+    });
+
+    // ============================================================
+    // 按钮选择
+    // ============================================================
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        state.strokeType = this.dataset.value;
+        saveState();
+      });
+    });
+
+    document.querySelectorAll('.side-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.side-btn').forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        state.affectedSide = this.dataset.value;
+        saveState();
+      });
+    });
+
+    document.querySelectorAll('.stage-btn').forEach(btn => {
+      btn.addEventListener('click', function() {
+        document.querySelectorAll('.stage-btn').forEach(b => b.classList.remove('selected'));
+        this.classList.add('selected');
+        state.stage = this.dataset.value;
+        saveState();
+      });
+    });
+
+    document.getElementById('onset-date').addEventListener('change', function() {
+      state.onsetDate = this.value;
+      saveState();
+    });
+
+    // ============================================================
+    // 生成日历
+    // ============================================================
+    function generateCalendar(silent = false) {
+      const onsetDate = document.getElementById('onset-date').value || state.onsetDate;
+      const strokeType = state.strokeType;
+      const affectedSide = state.affectedSide;
+      const stage = state.stage;
+
+      if (!onsetDate) {
+        if (!silent) alert('请选择发病日期 📅');
+        return;
+      }
+      if (!strokeType) {
+        if (!silent) alert('请选择卒中类型 🔵');
+        return;
+      }
+      if (!affectedSide) {
+        if (!silent) alert('请选择偏瘫侧别 👈');
+        return;
+      }
+      if (!stage) {
+        if (!silent) alert('请选择当前康复阶段 🏥');
+        return;
+      }
+
+      // 计算天数
+      const onset = new Date(onsetDate);
+      const today = new Date();
+      today.setHours(0,0,0,0);
+      onset.setHours(0,0,0,0);
+      const dayCount = Math.max(1, Math.floor((today - onset) / (1000 * 60 * 60 * 24)) + 1);
+
+      // 更新state
+      state.onsetDate = onsetDate;
+      state.stage = stage;
+      saveState();
+
+      // 获取今天的任务key
+      const todayKey = today.toISOString().split('T')[0];
+      if (!state.checkedTasks[todayKey]) {
+        state.checkedTasks[todayKey] = {};
+      }
+
+      // 显示结果
+      document.getElementById('form-section').classList.add('hidden');
+      document.getElementById('result-section').classList.remove('hidden');
+      document.getElementById('result-section').classList.add('fade-in');
+
+      // 更新头部信息
+      document.getElementById('day-count').textContent = dayCount;
+      document.getElementById('stage-label').textContent = getStageLabel(stage);
+      document.getElementById('type-label').textContent = getTypeLabel(strokeType);
+      document.getElementById('today-date').textContent = formatDate(today);
+
+      // 获取今日任务
+      const stageData = REHAB_DB[stage];
+      const tasks = stageData.tasks;
+      const reminderIdx = dayCount % stageData.reminders.length;
+      document.getElementById('reminder-text').textContent = stageData.reminders[reminderIdx];
+
+      // 渲染任务列表
+      renderTasks(tasks, todayKey);
+
+      // 渲染周打卡记录
+      renderWeeklyGrid();
+
+      // 更新进度环
+      updateProgress(todayKey, tasks.length);
+    }
+
+    function renderTasks(tasks, todayKey) {
+      const container = document.getElementById('task-list');
+      container.innerHTML = '';
+
+      tasks.forEach(task => {
+        const isChecked = state.checkedTasks[todayKey] && state.checkedTasks[todayKey][task.id];
+        const card = document.createElement('div');
+        card.className = `task-card border-2 rounded-xl p-4 cursor-pointer ${isChecked ? 'checked-task border-green-300' : 'border-gray-100 hover:border-indigo-200'}`;
+        card.setAttribute('data-task-id', task.id);
+        card.onclick = () => toggleTask(task.id, tasks.length);
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5 ${isChecked ? 'bg-green-100' : 'bg-indigo-50'}">
+              ${isChecked ? '<span class="text-green-600 text-base">✓</span>' : `<span class="text-lg">${task.icon}</span>`}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <p class="task-name font-semibold text-gray-800 text-sm">${task.name}</p>
+                <span class="text-xs text-gray-400 ml-2 flex-shrink-0">${task.difficulty}</span>
+              </div>
+              <p class="text-xs text-indigo-500 mt-0.5">${task.duration}</p>
+              <p class="text-xs text-gray-500 mt-1.5 leading-relaxed">${task.desc}</p>
+              ${task.video ? `<a href="${task.video}" target="_blank" class="inline-flex items-center gap-1 text-xs text-indigo-500 hover:text-indigo-700 mt-2">📺 观看演示视频</a>` : '<span class="text-xs text-gray-400 mt-2 inline-block">📹 视频演示即将上线</span>'}
+            </div>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+    }
+
+    function toggleTask(taskId, total) {
+      const todayKey = new Date().toISOString().split('T')[0];
+      if (!state.checkedTasks[todayKey]) {
+        state.checkedTasks[todayKey] = {};
+      }
+
+      state.checkedTasks[todayKey][taskId] = !state.checkedTasks[todayKey][taskId];
+      saveState();
+
+      // 重新渲染
+      const tasks = REHAB_DB[state.stage].tasks;
+      renderTasks(tasks, todayKey);
+      updateProgress(todayKey, total);
+    }
+
+    function updateProgress(todayKey, total) {
+      const checked = Object.values(state.checkedTasks[todayKey] || {}).filter(Boolean).length;
+      const pct = total > 0 ? checked / total : 0;
+      const circumference = 157;
+      const offset = circumference - (pct * circumference);
+
+      document.getElementById('progress-ring').style.strokeDashoffset = offset;
+      document.getElementById('done-count').textContent = checked;
+      document.getElementById('total-count').textContent = total;
+
+      // Update checkin button
+      const btn = document.getElementById('checkin-btn');
+      if (checked === total) {
+        btn.classList.remove('bg-green-500', 'hover:bg-green-600');
+        btn.classList.add('bg-gray-300', 'cursor-not-allowed');
+        btn.textContent = '✅ 今日全部完成！';
+      } else {
+        btn.classList.add('bg-green-500', 'hover:bg-green-600');
+        btn.classList.remove('bg-gray-300', 'cursor-not-allowed');
+        btn.innerHTML = '<span>✅</span> 完成今日全部打卡';
+      }
+    }
+
+    function renderWeeklyGrid() {
+      const grid = document.getElementById('weekly-grid');
+      grid.innerHTML = '';
+      const today = new Date();
+
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        const key = d.toISOString().split('T')[0];
+        const tasks = state.checkedTasks[key] || {};
+        const total = REHAB_DB[state.stage]?.tasks.length || 5;
+        const done = Object.values(tasks).filter(Boolean).length;
+        const isToday = i === 0;
+        const hasData = done > 0;
+
+        const weekDays = ['日', '一', '二', '三', '四', '五', '六'];
+        const dayName = weekDays[d.getDay()];
+
+        const dot = document.createElement('div');
+        dot.className = 'flex flex-col items-center gap-1';
+        dot.innerHTML = `
+          <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold
+            ${isToday ? 'ring-2 ring-indigo-400 ring-offset-1' : ''}
+            ${done === total && total > 0 ? 'bg-green-500 text-white' : hasData ? 'bg-indigo-200 text-indigo-700' : 'bg-gray-100 text-gray-400'}">
+            ${done === total && total > 0 ? '✓' : done > 0 ? done : '·'}
+          </div>
+          <span class="text-xs text-gray-400">${isToday ? '今' : dayName}</span>
+        `;
+        grid.appendChild(dot);
+      }
+    }
+
+    function completeCheckin() {
+      const todayKey = new Date().toISOString().split('T')[0];
+      const tasks = REHAB_DB[state.stage].tasks;
+
+      // 全部打卡
+      tasks.forEach(t => {
+        if (!state.checkedTasks[todayKey]) state.checkedTasks[todayKey] = {};
+        state.checkedTasks[todayKey][t.id] = true;
+      });
+      saveState();
+
+      renderTasks(tasks, todayKey);
+      updateProgress(todayKey, tasks.length);
+      renderWeeklyGrid();
+
+      // 记录历史
+      const today = new Date();
+      const onset = new Date(state.onsetDate);
+      const dayCount = Math.max(1, Math.floor((today - onset) / (1000 * 60 * 60 * 24)) + 1);
+
+      document.getElementById('celebration-day').textContent = `康复第 ${dayCount} 天 · 打卡成功！`;
+      document.getElementById('celebration-modal').classList.remove('hidden');
+      document.getElementById('celebration-modal').classList.add('flex');
+    }
+
+    function closeCelebration() {
+      document.getElementById('celebration-modal').classList.add('hidden');
+      document.getElementById('celebration-modal').classList.remove('flex');
+    }
+
+    function shareProgress() {
+      const todayKey = new Date().toISOString().split('T')[0];
+      const tasks = REHAB_DB[state.stage]?.tasks || [];
+      const done = Object.values(state.checkedTasks[todayKey] || {}).filter(Boolean).length;
+      const today = new Date();
+      const onset = new Date(state.onsetDate);
+      const dayCount = Math.max(1, Math.floor((today - onset) / (1000 * 60 * 60 * 24)) + 1);
+      const text = `【愈路康复打卡】康复第${dayCount}天 🌟\n今日完成 ${done}/${tasks.length} 项康复任务\n阶段：${getStageLabel(state.stage)}\n坚持就是希望！💪`;
+
+      if (navigator.share) {
+        navigator.share({ title: '愈路康复打卡', text });
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(text);
+        alert('✅ 打卡内容已复制到剪贴板，快去粘贴分享吧！');
+      } else {
+        alert(text);
+      }
+    }
+
+    function resetForm() {
+      document.getElementById('form-section').classList.remove('hidden');
+      document.getElementById('result-section').classList.add('hidden');
+    }
+
+    // ============================================================
+    // 工具函数
+    // ============================================================
+    function getStageLabel(stage) {
+      const map = { acute: '🏥 急性期', subacute: '🔄 亚急性期', recovery: '🚶 恢复期', sequelae: '💪 后遗症期' };
+      return map[stage] || stage;
+    }
+
+    function getTypeLabel(type) {
+      const map = { hemorrhagic: '🩸 出血性', ischemic: '🔵 缺血性' };
+      return map[type] || type;
+    }
+
+    function formatDate(date) {
+      return `${date.getMonth()+1}月${date.getDate()}日`;
+    }
+  </script>
+</body>
+</html>
